@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Selettore Fotocellule Industriali</title>
+<style>
+  :root {
+    --blue: #185FA5; --blue-light: #E6F1FB; --blue-mid: #378ADD;
+    --teal: #0F6E56; --teal-light: #E1F5EE;
+    --gray: #5F5E5A; --gray-light: #F1EFE8; --gray-border: #D3D1C7;
+    --text: #2C2C2A; --text-muted: #5F5E5A;
+    --bg: #ffffff; --bg-secondary: #F8F7F4;
+    --radius: 8px; --radius-lg: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg-secondary); color: var(--text); font-size: 14px; }
+
+  header { background: var(--blue); color: white; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .header-logo { font-size: 28px; }
+
+  .app { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 60px); }
+
+  /* SIDEBAR */
+  .sidebar { background: var(--bg); border-right: 1px solid var(--gray-border); padding: 16px; overflow-y: auto; }
+  .sidebar h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 12px; }
+
+  .mode-tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--bg-secondary); border-radius: var(--radius); padding: 4px; }
+  .mode-tab { flex: 1; padding: 6px; text-align: center; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; color: var(--text-muted); border: none; background: transparent; transition: all 0.15s; }
+  .mode-tab.active { background: var(--bg); color: var(--blue); box-shadow: var(--shadow); }
+
+  /* WIZARD */
+  #wizard { display: none; }
+  .wiz-step { margin-bottom: 16px; }
+  .wiz-step label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .wiz-step select { width: 100%; padding: 7px 10px; border: 1px solid var(--gray-border); border-radius: var(--radius); font-size: 13px; background: var(--bg); color: var(--text); appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235F5E5A' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+  .btn-wiz-reset { width: 100%; padding: 8px; border: 1px solid var(--gray-border); border-radius: var(--radius); background: transparent; color: var(--text-muted); font-size: 12px; cursor: pointer; margin-top: 4px; }
+  .btn-wiz-reset:hover { background: var(--bg-secondary); }
+
+  /* FILTRI */
+  #filters { display: none; }
+  .filter-group { margin-bottom: 14px; }
+  .filter-group label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .filter-group select, .filter-group input { width: 100%; padding: 6px 9px; border: 1px solid var(--gray-border); border-radius: var(--radius); font-size: 12px; background: var(--bg); color: var(--text); }
+  .filter-group select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%235F5E5A' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
+  .btn-reset { width: 100%; padding: 7px; border: 1px solid var(--gray-border); border-radius: var(--radius); background: transparent; color: var(--text-muted); font-size: 12px; cursor: pointer; margin-top: 8px; }
+  .btn-reset:hover { background: var(--bg-secondary); }
+
+  /* MAIN */
+  .main { padding: 16px; overflow: auto; }
+  .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .result-count { font-size: 13px; color: var(--text-muted); }
+  .result-count strong { color: var(--text); }
+  .search-box { flex: 1; min-width: 200px; padding: 7px 12px; border: 1px solid var(--gray-border); border-radius: var(--radius); font-size: 13px; background: var(--bg); }
+  .btn-export { padding: 7px 14px; background: var(--teal); color: white; border: none; border-radius: var(--radius); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .btn-export:hover { background: var(--teal-light); color: var(--teal); }
+
+  /* WIZARD RESULT */
+  .wiz-result { background: var(--teal-light); border: 1px solid #9FE1CB; border-radius: var(--radius-lg); padding: 14px; margin-bottom: 14px; display: none; }
+  .wiz-result h3 { font-size: 13px; color: var(--teal); margin-bottom: 6px; }
+  .wiz-result .wiz-count { font-size: 24px; font-weight: 700; color: var(--teal); }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-lg); border: 1px solid var(--gray-border); background: var(--bg); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: var(--bg-secondary); padding: 9px 12px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--gray-border); white-space: nowrap; cursor: pointer; user-select: none; }
+  th:hover { color: var(--blue); }
+  th .sort-icon { margin-left: 4px; opacity: 0.4; }
+  th.sorted .sort-icon { opacity: 1; color: var(--blue); }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--gray-border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--blue-light); }
+  td.code { font-family: monospace; font-size: 11px; color: var(--blue); font-weight: 600; white-space: nowrap; }
+  td.desc { max-width: 250px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 500; }
+  .badge-brand { background: var(--blue-light); color: var(--blue); }
+  .badge-gestito { background: var(--teal-light); color: var(--teal); }
+  .badge-no { background: var(--gray-light); color: var(--gray); }
+
+  .empty { text-align: center; padding: 48px; color: var(--text-muted); }
+  .empty strong { display: block; font-size: 16px; margin-bottom: 6px; color: var(--text); }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; justify-content: center; align-items: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg); border-radius: var(--radius-lg); padding: 24px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; position: relative; }
+  .modal h2 { font-size: 16px; margin-bottom: 16px; color: var(--blue); }
+  .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 18px; cursor: pointer; color: var(--text-muted); }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .detail-item label { display: block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 2px; }
+  .detail-item span { font-size: 13px; color: var(--text); }
+  .detail-item.full { grid-column: 1 / -1; }
+
+  footer { text-align: center; padding: 10px; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--gray-border); background: var(--bg); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-logo">🔆</div>
+  <div>
+    <h1>Selettore Fotocellule Industriali</h1>
+    <p>Raccolta dati a cura del reparto tecnico &mdash; uso interno</p>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="setMode('wizard')">🧙 Guidato</button>
+      <button class="mode-tab" onclick="setMode('filters')">🔍 Filtri</button>
+    </div>
+
+    <!-- WIZARD -->
+    <div id="wizard">
+      <h2>Selezione guidata</h2>
+      <div class="wiz-step">
+        <label>1. Gestito a catalogo</label>
+        <select id="wGestito" onchange="applyWizard()">
+          <option value="">— Tutti —</option>
+          <option value="Gestito">Solo gestiti</option>
+          <option value="Non gestito">Non gestiti</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>2. Forma del corpo</label>
+        <select id="wForma" onchange="applyWizard()">
+          <option value="">— Tutti —</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>3. Funzione</label>
+        <select id="wFunzione" onchange="applyWizard()">
+          <option value="">— Tutte —</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>4. Range alimentazione</label>
+        <select id="wRangeAlim" onchange="applyWizard()">
+          <option value="">— Tutti —</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>5. Alimentazione specifica</label>
+        <select id="wAlim" onchange="applyWizard()">
+          <option value="">— Tutte —</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>6. Brand</label>
+        <select id="wBrand" onchange="applyWizard()">
+          <option value="">— Tutti —</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>7. Materiale corpo</label>
+        <select id="wMateriale" onchange="applyWizard()">
+          <option value="">— Tutti —</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>8. Tipo uscita</label>
+        <select id="wUscita" onchange="applyWizard()">
+          <option value="">— Tutti —</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>9. Connessione</label>
+        <select id="wConn" onchange="applyWizard()">
+          <option value="">— Tutte —</option>
+        </select>
+      </div>
+      <div class="wiz-step">
+        <label>10. IO-Link</label>
+        <select id="wIOLink" onchange="applyWizard()">
+          <option value="">— Tutti —</option>
+        </select>
+      </div>
+      <button class="btn-wiz-reset" onclick="resetWizard()">↺ Ricomincia</button>
+    </div>
+
+    <!-- FILTRI -->
+    <div id="filters">
+      <h2>Filtri avanzati</h2>
+      <div class="filter-group">
+        <label>Brand</label>
+        <select id="fBrand" onchange="applyFilters()"><option value="">Tutti</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Forma</label>
+        <select id="fForma" onchange="applyFilters()"><option value="">Tutte</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Funzione</label>
+        <select id="fFunzione" onchange="applyFilters()"><option value="">Tutte</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Tipo uscita</label>
+        <select id="fUscita" onchange="applyFilters()"><option value="">Tutti</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Alimentazione</label>
+        <select id="fAlim" onchange="applyFilters()"><option value="">Tutte</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Connessione</label>
+        <select id="fConn" onchange="applyFilters()"><option value="">Tutte</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Materiale corpo</label>
+        <select id="fMateriale" onchange="applyFilters()"><option value="">Tutti</option></select>
+      </div>
+      <div class="filter-group">
+        <label>IO-Link</label>
+        <select id="fIOLink" onchange="applyFilters()"><option value="">Tutti</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Range alimentazione</label>
+        <select id="fRangeAlim" onchange="applyFilters()"><option value="">Tutti</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Gestito</label>
+        <select id="fGestito" onchange="applyFilters()">
+          <option value="">Tutti</option>
+          <option value="Gestito">Solo gestiti</option>
+          <option value="Non gestito">Non gestiti</option>
+        </select>
+      </div>
+      <button class="btn-reset" onclick="resetFilters()">↺ Reset filtri</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <div class="result-count" id="resultCount"></div>
+      <input class="search-box" type="text" id="searchBox" placeholder="🔍 Cerca per codice, descrizione, modello…" oninput="applySearch()">
+      <button class="btn-export" onclick="exportCSV()">⬇ Esporta CSV</button>
+    </div>
+
+    <div class="wiz-result" id="wizResult">
+      <h3>Prodotti compatibili trovati</h3>
+      <div class="wiz-count" id="wizCount">0</div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="mainTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable('Codice')" id="th-Codice">Codice <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Brand')" id="th-Brand">Brand <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Descrizione prodotto')" id="th-desc">Descrizione <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Forma')" id="th-Forma">Forma <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Funzione')" id="th-Funzione">Funzione <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Tipo uscita')" id="th-uscita">Uscita <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Alimentazione')" id="th-alim">Alimentazione <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Dist. nominale di lettura')" id="th-dist">Distanza <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Connessione')" id="th-conn">Connessione <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('Gestito')" id="th-gest">Gestito <span class="sort-icon">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="emptyMsg" style="display:none">
+      <strong>Nessun prodotto trovato</strong>
+      Prova a modificare i criteri di selezione
+    </div>
+  </main>
+</div>
+
+<!-- MODAL DETTAGLIO -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 id="modalTitle"></h2>
+    <div class="detail-grid" id="modalBody"></div>
+  </div>
+</div>
+
+<footer>Raccolta dati a cura del reparto tecnico &mdash; Solo uso interno &mdash; Dati estratti dai cataloghi ufficiali dei costruttori</footer>
+
+<script>
+let allData = [];
+let filtered = [];
+let currentMode = 'wizard';
+let sortCol = 'Codice';
+let sortAsc = true;
+let searchTerm = '';
+
+const PAGE_SIZE = 100;
+let page = 0;
+
+async function init() {
+  const resp = await fetch('data.json');
+  allData = await resp.json();
+  populateSelects();
+  filtered = allData;
+  renderTable();
+  document.getElementById('wizard').style.display = 'block';
+}
+
+function populateSelects() {
+  const fields = {
+    'Brand': ['wBrand','fBrand'],
+    'Forma': ['wForma','fForma'],
+    'Funzione': ['wFunzione','fFunzione'],
+    'Range alimentazione': ['wRangeAlim','fRangeAlim'],
+    'Tipo uscita': ['wUscita','fUscita'],
+    'Alimentazione': ['wAlim','fAlim'],
+    'Connessione': ['wConn','fConn'],
+    'Materiale corpo': ['wMateriale','fMateriale'],
+    'IO-Link': ['wIOLink','fIOLink'],
+  };
+  for (const [col, ids] of Object.entries(fields)) {
+    const vals = [...new Set(allData.map(r => r[col]).filter(v => v && v !== ''))].sort();
+    ids.forEach(id => {
+      const sel = document.getElementById(id);
+      vals.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v; opt.textContent = v;
+        sel.appendChild(opt);
+      });
+    });
+  }
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&mode==='wizard')||(i===1&&mode==='filters')));
+  document.getElementById('wizard').style.display = mode==='wizard' ? 'block' : 'none';
+  document.getElementById('filters').style.display = mode==='filters' ? 'block' : 'none';
+  document.getElementById('wizResult').style.display = 'none';
+  if (mode === 'filters') applyFilters();
+  else applyWizard();
+}
+
+function getWizValues() {
+  return {
+    gestito: document.getElementById('wGestito').value,
+    forma: document.getElementById('wForma').value,
+    funzione: document.getElementById('wFunzione').value,
+    rangeAlim: document.getElementById('wRangeAlim').value,
+    alim: document.getElementById('wAlim').value,
+    brand: document.getElementById('wBrand').value,
+    materiale: document.getElementById('wMateriale').value,
+    uscita: document.getElementById('wUscita').value,
+    conn: document.getElementById('wConn').value,
+    iolink: document.getElementById('wIOLink').value,
+  };
+}
+
+function applyWizard() {
+  const v = getWizValues();
+  filtered = allData.filter(r =>
+    (!v.gestito || r['Gestito'] === v.gestito) &&
+    (!v.forma || r['Forma'] === v.forma) &&
+    (!v.funzione || r['Funzione'] === v.funzione) &&
+    (!v.rangeAlim || r['Range alimentazione'] === v.rangeAlim) &&
+    (!v.alim || r['Alimentazione'] === v.alim) &&
+    (!v.brand || r['Brand'] === v.brand) &&
+    (!v.materiale || r['Materiale corpo'] === v.materiale) &&
+    (!v.uscita || r['Tipo uscita'] === v.uscita) &&
+    (!v.conn || r['Connessione'] === v.conn) &&
+    (!v.iolink || r['IO-Link'] === v.iolink)
+  );
+  const anyActive = Object.values(v).some(x => x !== '');
+  const wr = document.getElementById('wizResult');
+  wr.style.display = anyActive ? 'block' : 'none';
+  if (anyActive) document.getElementById('wizCount').textContent = filtered.length;
+  applySearchAndRender();
+}
+
+function resetWizard() {
+  ['wGestito','wForma','wFunzione','wRangeAlim','wAlim','wBrand','wMateriale','wUscita','wConn','wIOLink'].forEach(id => document.getElementById(id).value = '');
+  filtered = allData;
+  document.getElementById('wizResult').style.display = 'none';
+  applySearchAndRender();
+}
+
+function applyFilters() {
+  filtered = allData.filter(r =>
+    (!document.getElementById('fBrand').value || r['Brand'] === document.getElementById('fBrand').value) &&
+    (!document.getElementById('fForma').value || r['Forma'] === document.getElementById('fForma').value) &&
+    (!document.getElementById('fFunzione').value || r['Funzione'] === document.getElementById('fFunzione').value) &&
+    (!document.getElementById('fRangeAlim').value || r['Range alimentazione'] === document.getElementById('fRangeAlim').value) &&
+    (!document.getElementById('fUscita').value || r['Tipo uscita'] === document.getElementById('fUscita').value) &&
+    (!document.getElementById('fAlim').value || r['Alimentazione'] === document.getElementById('fAlim').value) &&
+    (!document.getElementById('fConn').value || r['Connessione'] === document.getElementById('fConn').value) &&
+    (!document.getElementById('fMateriale').value || r['Materiale corpo'] === document.getElementById('fMateriale').value) &&
+    (!document.getElementById('fIOLink').value || r['IO-Link'] === document.getElementById('fIOLink').value) &&
+    (!document.getElementById('fGestito').value || r['Gestito'] === document.getElementById('fGestito').value)
+  );
+  applySearchAndRender();
+}
+
+function resetFilters() {
+  ['fBrand','fForma','fFunzione','fRangeAlim','fUscita','fAlim','fConn','fMateriale','fIOLink','fGestito'].forEach(id => document.getElementById(id).value = '');
+  filtered = allData;
+  applySearchAndRender();
+}
+
+function applySearch() {
+  searchTerm = document.getElementById('searchBox').value.toLowerCase().trim();
+  applySearchAndRender();
+}
+
+function applySearchAndRender() {
+  page = 0;
+  renderTable();
+}
+
+function getDisplayData() {
+  let data = filtered;
+  if (searchTerm) {
+    data = data.filter(r =>
+      (r['Codice']||'').toLowerCase().includes(searchTerm) ||
+      (r['Descrizione prodotto']||'').toLowerCase().includes(searchTerm) ||
+      (r["Modello per l'ordinazione"]||'').toLowerCase().includes(searchTerm) ||
+      (r['Codice METEL']||'').toLowerCase().includes(searchTerm)
+    );
+  }
+  data = [...data].sort((a,b) => {
+    const va = (a[sortCol]||'').toString();
+    const vb = (b[sortCol]||'').toString();
+    return sortAsc ? va.localeCompare(vb,'it') : vb.localeCompare(va,'it');
+  });
+  return data;
+}
+
+function renderTable() {
+  const data = getDisplayData();
+  const pageData = data.slice(0, (page+1)*PAGE_SIZE);
+  const tbody = document.getElementById('tableBody');
+
+  document.getElementById('resultCount').innerHTML = `<strong>${data.length}</strong> prodotti trovati${data.length < allData.length ? ' su ' + allData.length : ''}`;
+  document.getElementById('emptyMsg').style.display = data.length === 0 ? 'block' : 'none';
+
+  tbody.innerHTML = pageData.map((r,i) => `
+    <tr style="cursor:pointer" onclick="openModal(${allData.indexOf(r)})">
+      <td class="code">${r['Codice']||'-'}</td>
+      <td><span class="badge badge-brand">${r['Brand']||''}</span></td>
+      <td class="desc">${r['Descrizione prodotto']||'-'}</td>
+      <td>${r['Forma']||'-'}</td>
+      <td>${r['Funzione']||'-'}</td>
+      <td>${r['Tipo uscita']||'-'}</td>
+      <td>${r['Alimentazione']||'-'}</td>
+      <td>${r['Dist. nominale di lettura']||'-'}</td>
+      <td>${r['Connessione']||'-'}</td>
+      <td><span class="badge ${r['Gestito']==='Gestito'?'badge-gestito':'badge-no'}">${r['Gestito']||'-'}</span></td>
+    </tr>
+  `).join('');
+
+  // Infinite scroll trigger
+  if (data.length > (page+1)*PAGE_SIZE) {
+    const sentinel = document.createElement('tr');
+    sentinel.id = 'sentinel';
+    sentinel.innerHTML = '<td colspan="10" style="text-align:center;padding:12px;color:var(--text-muted);font-size:12px">Caricamento…</td>';
+    tbody.appendChild(sentinel);
+    observer.observe(sentinel);
+  }
+}
+
+const observer = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting) { page++; renderTable(); }
+}, { threshold: 0.1 });
+
+function sortTable(col) {
+  if (sortCol === col) sortAsc = !sortAsc;
+  else { sortCol = col; sortAsc = true; }
+  document.querySelectorAll('th').forEach(th => th.classList.remove('sorted'));
+  renderTable();
+}
+
+function openModal(idx) {
+  const r = allData[idx];
+  document.getElementById('modalTitle').textContent = r['Codice'] + ' — ' + (r['Brand']||'');
+  const fields = [
+    ["Codice",'Codice'],["Codice METEL",'Codice METEL'],["Modello",'Modello per l\'ordinazione'],
+    ["Gestito",'Gestito'],["Descrizione",'Descrizione prodotto'],
+    ["Forma",'Forma'],["Funzione",'Funzione'],
+    ["Emettitore/Ricevitore",'Emettitore / Ricevitore'],["Ottica",'Ottica Assiale / Radiale'],
+    ["Tipo uscita",'Tipo uscita'],["Contatto",'Contatto'],
+    ["Alimentazione",'Alimentazione'],["Range alim.",'Range alimentazione'],["Dist. lettura",'Dist. nominale di lettura'],
+    ["Connessione",'Connessione'],["N. poli",'N. poli connessione'],
+    ["Regol. sensibilità",'Regolazione della sensibilità'],
+    ["Materiale corpo",'Materiale corpo'],["Mat. specifico",'Materiale corpo specifico'],
+    ["IO-Link",'IO-Link'],["Luce emessa",'Luce emessa'],
+    ["Dimensione",'Dimensione'],
+    ["Nota 1",'nota1'],["Nota 2",'nota2'],
+  ];
+  document.getElementById('modalBody').innerHTML = fields.filter(([,k])=>r[k]&&r[k]!='').map(([label,key]) =>
+    `<div class="detail-item${['Descrizione','Nota 1','Nota 2'].includes(label)?' full':''}">
+      <label>${label}</label><span>${r[key]}</span>
+    </div>`
+  ).join('');
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modalOverlay')) {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+}
+
+function exportCSV() {
+  const data = getDisplayData();
+  const cols = ['Codice','Codice METEL',"Modello per l'ordinazione",'Brand','Gestito','Descrizione prodotto','Forma','Funzione','Tipo uscita','Range alimentazione','Alimentazione','Dist. nominale di lettura','Connessione','IO-Link','Materiale corpo'];
+  const csv = [cols.join(';'), ...data.map(r => cols.map(c => '"'+(r[c]||'')+'"').join(';'))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'fotocellule_selezione.csv';
+  a.click();
+}
+
+init();
+</script>
+</body>
+</html>
